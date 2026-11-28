@@ -91,12 +91,11 @@ PARAM_GRIDS: dict[str, dict[str, list]] = {
     "lda": {
         "clf__shrinkage": ["auto", 0.0, 0.1, 0.5],
     },
+    
     "qda_unreg": {},
     "qda_reg": {"clf__shrinkage": ["auto", 0.01, 0.1, 0.3, 0.5, 0.9]},
 
-    "qda_reg": {
-        "clf__reg_param": [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0],
-    },
+    
     "knn": {
         "clf__n_neighbors": [3, 7, 15, 25],
         "clf__metric": ["euclidean", "manhattan"],
