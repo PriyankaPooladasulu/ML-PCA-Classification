@@ -110,6 +110,8 @@ def load_har(data_dir: Path = DATA_DIR) -> DatasetBundle:
         class_names=HAR_CLASS_NAMES,
     )
 
+MADELON_UCI_ZIP = "https://archive.ics.uci.edu/static/public/171/madelon.zip"
+
 
 def load_madelon(data_dir: Path = DATA_DIR) -> DatasetBundle:
     """Load labeled UCI Madelon benchmark (2,600 x 500, 2 balanced classes)."""
@@ -127,20 +129,24 @@ def load_madelon(data_dir: Path = DATA_DIR) -> DatasetBundle:
         )
 
     try:
-        print("[Madelon] Fetching from OpenML (data_id=1485) ...")
-        raw = fetch_openml(data_id=1485, as_frame=False, parser="auto")
+        print("[Madelon] Fetching from OpenML (data_id=1485, liac-arff) ...")
+        raw = fetch_openml(data_id=1485, as_frame=False, parser="liac-arff")
         X = np.asarray(raw.data, dtype=np.float64)
         y_raw = np.asarray(raw.target)
     except Exception as openml_err:  # noqa: BLE001
-        print(f"[Madelon] OpenML fetch failed ({openml_err}); trying ucimlrepo ...")
-        from ucimlrepo import fetch_ucirepo
-
-        raw = fetch_ucirepo(id=171)
-        X_df = raw.data.features
-        y_df = raw.data.targets
-        valid_mask = y_df.iloc[:, 0].notna().to_numpy()
-        X = X_df.loc[valid_mask].to_numpy(dtype=np.float64)
-        y_raw = y_df.loc[valid_mask].iloc[:, 0].to_numpy()
+        print(f"[Madelon] OpenML failed ({openml_err}); downloading UCI archive ...")
+        mad_dir = data_dir / "madelon_raw"
+        mad_dir.mkdir(parents=True, exist_ok=True)
+        zip_path = mad_dir / "madelon.zip"
+        urllib.request.urlretrieve(MADELON_UCI_ZIP, zip_path)
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            zf.extractall(mad_dir)
+        X_tr = np.loadtxt(_find_file(mad_dir, "madelon_train.data"), dtype=np.float64)
+        y_tr = np.loadtxt(_find_file(mad_dir, "madelon_train.labels"), dtype=np.int64)
+        X_va = np.loadtxt(_find_file(mad_dir, "madelon_valid.data"), dtype=np.float64)
+        y_va = np.loadtxt(_find_file(mad_dir, "madelon_valid.labels"), dtype=np.int64)
+        X = np.vstack([X_tr, X_va])
+        y_raw = np.concatenate([y_tr, y_va])
 
     le = LabelEncoder()
     y = le.fit_transform(y_raw).astype(np.int64)
@@ -153,8 +159,6 @@ def load_madelon(data_dir: Path = DATA_DIR) -> DatasetBundle:
         groups=None,
         class_names=["class_0", "class_1"],
     )
-
-
 if __name__ == "__main__":
     for loader in (load_har, load_madelon):
         ds = loader()
