@@ -1,0 +1,16 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Raw datasets (auto-downloaded via src/data_loaders.py)
+data/
+
+# Jupyter & OS clutter
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
