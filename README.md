@@ -1,22 +1,28 @@
-# PCA vs. No-PCA Classification Benchmark
+# When Does PCA Help or Hurt Classification? (DS 8002 Course Project)
 
-Leakage-free nested cross-validation benchmark comparing `none`, `pca_95`, `pca_cv`, and `lda_proj` across `lda`, `qda_reg`, `qda_unreg`, `knn`, `mlp`, and `majority` on 12 synthetic regimes plus `madelon` and `uci_har` (26,250 total evaluation rows).
+Leakage-free nested cross-validation benchmark evaluating unsupervised and supervised dimensionality reduction (`none`, `pca_95`, `pca_cv`, `lda_proj`) across five classifiers (`lda`, `qda_reg`, `qda_unreg`, `knn`, `mlp`) plus a `majority` baseline on 12 controlled synthetic Gaussian regimes and two real high-dimensional datasets (`madelon`, `uci_har`; 26,250 total outer-fold evaluations).
 
-## Methodology
-- **Nested CV:** `StratifiedGroupKFold` grouped by subject on `uci_har` (30 subjects); `StratifiedKFold` on other datasets.
-- **Seeds:** 20 repeated 5-fold outer splits on synthetic datasets; 5 repeated 5-fold outer splits on `madelon` and `uci_har`.
-- **Statistics:** Paired Wilcoxon signed-rank tests with Holm-Bonferroni correction and rank-biserial effect sizes (`src/analysis.py`).
+## Repository Structure
 
-## Key Findings
-- **CV-tuned PCA (`pca_cv`) beats fixed threshold (`pca_95`)** on high-dimensional and noisy regimes (such as `madelon` with `knn`/`mlp` and `qda_unreg` rescue).
-- **Low-variance signal regimes (`synth_low_var_noise00`, `synth_low_var_noise70`)** favor unprojected `lda` over variance-based or projected subspaces.
-- **Extreme noise (`synth_noise_95`)** favors supervised `lda_proj` over unsupervised PCA.
-- **Covariance regularization** prevents rank-deficient QDA failures on raw high-dimensional features.
+| Path | Purpose |
+| --- | --- |
+| `run_all.py` | Main CLI entry point for running full, subset, single-dataset, or smoke-test benchmarks and saving per-dataset checkpoints plus `all_results.csv`. |
+| `src/config.py` | Central configuration: paths, the 12 synthetic regimes, preprocessing methods, classifier hyperparameter grids, MLP settings, and QDA singularity threshold (`cond(Sigma_c) > 1e10`). |
+| `src/synthetic_data.py` | Deterministic Gaussian synthetic data generator sweeping sample size (`n`), feature dimension (`d`), irrelevant noise share, and high- vs. low-variance signal alignment. |
+| `src/data_loaders.py` | Automated downloaders and `.npz` cache loaders for `uci_har` and `madelon`. |
+| `src/models.py` | Leakage-free scikit-learn pipeline builders pairing `StandardScaler`, dimensionality reduction, and classifiers. |
+| `src/nested_cv.py` | Nested cross-validation engine (5 outer × 3 inner folds; `StratifiedGroupKFold` by subject on `uci_har`, `StratifiedKFold` elsewhere), runtime logging, and QDA covariance conditioning/rank diagnostics. |
+| `src/analysis.py` | Computes summary tables (`summary_metrics.csv`), QDA singularity rates (`qda_diagnostics.csv`), and paired Wilcoxon signed-rank tests with Holm–Bonferroni correction and rank-biserial effect sizes (`wilcoxon_holm_macro_f1.csv`). |
+| `src/plot_results.py` | Generates benchmark PNG figures (`synthetic_macro_f1_heatmap.png`, `real_datasets_macro_f1.png`, `runtime_and_dim_ratio.png`). |
+| `requirements.txt` | Exact pinned Python package versions. |
 
-## Reproduce
-- `python run_all.py --subset synthetic`
-- `python run_all.py --datasets madelon --n-seeds 5`
-- `python run_all.py --datasets uci_har --n-seeds 5`
-- `python run_all.py`
-- `python src/analysis.py`
-- `python src/plot_results.py`
+## Environment Requirements
+
+- **Python:** 3.11+ required (developed and verified on **Python 3.13.1**).
+- **Core libraries:** `scikit-learn==1.9.1`, `numpy==2.5.5`, `pandas==3.1.1`, `scipy==1.18.1`, `matplotlib==3.11.2`, `seaborn==0.13.2`, `joblib==1.6.0`, `threadpoolctl==3.8.0`, `ucimlrepo==0.0.7` (full pinned environment in `requirements.txt`).
+
+Setup (Windows PowerShell):
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
