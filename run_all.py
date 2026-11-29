@@ -55,6 +55,12 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Re-run datasets even if checkpoint CSV already exists.",
     )
+    parser.add_argument(
+            "--n-seeds",
+            type=int,
+            default=None,
+            help="Cap the number of outer CV seeds (e.g., 5 for large real datasets).",
+        )
     return parser.parse_args()
 
 
@@ -78,7 +84,8 @@ def main() -> None:
         if args.datasets is not None:
             requested = set(args.datasets)
             catalog = [item for item in catalog if item[0] in requested]
-
+    if args.n_seeds is not None:
+        seeds = seeds[: args.n_seeds]
     if not catalog:
         raise ValueError("No datasets matched the selected filters.")
 
